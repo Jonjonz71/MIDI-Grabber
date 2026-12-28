@@ -1,0 +1,33 @@
+# Build outputs
+bin/
+obj/
+out/
+dist/
+Release/
+Debug/
+x64/
+
+# Visual Studio & user files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local reference, staging, and installer outputs
+_ref/
+Installer/stage/
+Installer/Output/
+Installer/downloads/
+
+# Audio, SoundFonts, and local runtime files
+*.sf2
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.exe
+*.zip
+__pycache__/
+*.pyc

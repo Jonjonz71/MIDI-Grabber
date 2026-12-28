@@ -1,0 +1,182 @@
+name: Build and Release Windows x64 Installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: v0.1.0
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore binary image/icon assets from base64 (exact bytes)
+        shell: pwsh
+        run: |
+          $expected = @{
+            "MidiGrabber/Assets/MidiGrabber.ico" = "a44b7df9ccfee1629c774a4d7fd2ae8cb42925c5fe5a0353a51fa68df38afed8"
+            "MidiGrabber/Assets/Instruments/analog_synth.png" = "1801afe26d4c2934f513e4f6c7324c4bcae79706c704f6683f08e03265004ac9"
+            "MidiGrabber/Assets/Instruments/bass.png" = "b2f8a303d0e9094dc59f58ad36071e6d78f27e2bd2ac3d2bf205eaf554f1e3f2"
+            "MidiGrabber/Assets/Instruments/congas.png" = "92180ef3f9d1898e9a6da42b729625d3463bf83e99701c2c17f7e38a42b39c6c"
+            "MidiGrabber/Assets/Instruments/drums.png" = "3fab5ddd3146359b76ba51d46bda0d6999452c263a69e841357bf9efca8dbf01"
+            "MidiGrabber/Assets/Instruments/electric_piano.png" = "5a319507d44dcc38e13d5fe60578dd63ea5de0fcd6d2261f5a1fc2a26a5c36c9"
+            "MidiGrabber/Assets/Instruments/flute.png" = "f07ba4ae7004ca3cee1d1028f6c4b64aae96ec4170c629ace93a132d76963f57"
+            "MidiGrabber/Assets/Instruments/guitar.png" = "04e45e6c0d2cbb4cf945af5895f0fee7c1c7a212b919ba8150cc4176d6a0f539"
+            "MidiGrabber/Assets/Instruments/trumpet.png" = "b3ae036afceb7d4dae78f9288826b25bf9cfcd6079f69d8808cf585c5698b277"
+            "MidiGrabber/Assets/Instruments/violin.png" = "2a453840ffa306f34bf039ebe630d45dc5a1f0c8de70a10019039fb09c6473bf"
+          }
+          $changed = $false
+          foreach ($kv in $expected.GetEnumerator()) {
+            $b64Path = "$($kv.Key).b64"
+            if (Test-Path $b64Path) {
+              $bytes = [Convert]::FromBase64String((Get-Content -Raw $b64Path).Trim())
+              $actual = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes))).Replace("-", "").ToLowerInvariant()
+              if ($actual -ne $kv.Value) { throw "SHA-256 mismatch for $($kv.Key): got $actual expected $($kv.Value)" }
+              [IO.File]::WriteAllBytes($kv.Key, $bytes)
+              Remove-Item -Force $b64Path
+              $changed = $true
+            }
+          }
+          if ($changed) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A MidiGrabber/Assets
+            git commit -m "Add icon and sliced instrument PNG assets"
+            git push origin HEAD:main
+          }
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Download GeneralUser GS v2.0.3 SoundFont
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "MidiGrabber/Assets/SoundFonts" | Out-Null
+          $sf2 = "MidiGrabber/Assets/SoundFonts/GeneralUser-GS.sf2"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2" -OutFile $sf2 -UseBasicParsing
+          $len = (Get-Item $sf2).Length
+          Write-Host "Downloaded GeneralUser-GS.sf2 ($len bytes)"
+          if ($len -lt 30000000) { throw "Unexpected SoundFont size: $len" }
+
+      - name: Run automated unit tests
+        shell: pwsh
+        run: |
+          dotnet test MidiGrabber.Tests/MidiGrabber.Tests.csproj -c Release -p:Platform=x64 --verbosity minimal
+
+      - name: Publish self-contained WinUI 3 app
+        shell: pwsh
+        run: |
+          dotnet publish MidiGrabber/MidiGrabber.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:Platform=x64 -o Installer/stage/app
+
+      - name: Stage portable Python 3.12 + CPU PyTorch + Dettato 2.0.1 runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stageApp = (Resolve-Path "Installer/stage/app").Path
+          $runtimeDir = Join-Path $stageApp "runtime"
+          $pyDir = Join-Path $runtimeDir "python"
+          $detDir = Join-Path $runtimeDir "dettato"
+          New-Item -ItemType Directory -Force -Path $pyDir, $detDir | Out-Null
+
+          $pyZip = "$env:RUNNER_TEMP\python-3.12.10-embed-amd64.zip"
+          Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip" -OutFile $pyZip -UseBasicParsing
+          Expand-Archive -Path $pyZip -DestinationPath $pyDir -Force
+
+          $pthContent = "python312.zip`n.`n..\dettato`nimport site`n"
+          [IO.File]::WriteAllText((Join-Path $pyDir "python312._pth"), $pthContent, (New-Object System.Text.UTF8Encoding($false)))
+
+          $getPip = "$env:RUNNER_TEMP\get-pip.py"
+          Invoke-WebRequest -Uri "https://bootstrap.pypa.io/get-pip.py" -OutFile $getPip -UseBasicParsing
+          $pyExe = Join-Path $pyDir "python.exe"
+          & $pyExe $getPip --no-warn-script-location --quiet
+          if ($LASTEXITCODE -ne 0) { throw "get-pip failed" }
+
+          & $pyExe -m pip install --no-cache-dir --no-warn-script-location --index-url https://download.pytorch.org/whl/cpu torch
+          if ($LASTEXITCODE -ne 0) { throw "torch install failed" }
+
+          & $pyExe -m pip install --no-cache-dir --no-warn-script-location numpy scipy soundfile soxr mido pretty_midi safetensors huggingface_hub
+          if ($LASTEXITCODE -ne 0) { throw "deps install failed" }
+
+          & $pyExe -m pip install --no-cache-dir --no-warn-script-location --no-deps --target $detDir dettato==2.0.1
+          if ($LASTEXITCODE -ne 0) { throw "dettato install failed" }
+
+          $weightsDir = Join-Path $detDir "weights"
+          New-Item -ItemType Directory -Force -Path $weightsDir | Out-Null
+          foreach ($m in @("dettato", "dettato-drums", "dettato-evidence", "dettato-grouper")) {
+            $mDir = Join-Path $weightsDir $m
+            New-Item -ItemType Directory -Force -Path $mDir | Out-Null
+            foreach ($f in @("config.json", "model.safetensors", "README.md")) {
+              $url = "https://huggingface.co/kobimusic/$m/resolve/main/$f"
+              Invoke-WebRequest -Uri $url -OutFile (Join-Path $mDir $f) -UseBasicParsing
+            }
+          }
+
+          Get-ChildItem $runtimeDir -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+          & $pyExe -c "import torch, dettato, soundfile, mido, pretty_midi, safetensors; print('PORTABLE_RUNTIME_OK', torch.__version__, dettato.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "portable runtime verification failed" }
+
+          Copy-Item "LICENSE.txt" (Join-Path $stageApp "LICENSE.txt") -Force
+          Copy-Item "Installer/README.txt" (Join-Path $stageApp "README.txt") -Force
+          Copy-Item -Recurse "ThirdPartyLicenses" (Join-Path $stageApp "ThirdPartyLicenses") -Force
+
+      - name: Compile Inno Setup 6 installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "Installer\MidiGrabber.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          $exe = "Installer\Output\MIDI-Grabber-0.1.0-Setup.exe"
+          if (-not (Test-Path $exe)) { throw "Installer exe not found" }
+          $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash
+          $size = (Get-Item $exe).Length
+          Write-Host "Built $exe ($size bytes) SHA-256: $hash"
+          "$hash  MIDI-Grabber-0.1.0-Setup.exe`n" | Out-File -FilePath "Installer\Output\SHA256SUMS.txt" -Encoding ascii -NoNewline
+          $hash | Out-File -FilePath "Installer\Output\sha256.txt" -Encoding ascii -NoNewline
+
+      - name: Publish GitHub Release v0.1.0
+        shell: pwsh
+        run: |
+          $sha = (Get-Content -Raw "Installer\Output\sha256.txt").Trim()
+          $sizeMb = [Math]::Round((Get-Item "Installer\Output\MIDI-Grabber-0.1.0-Setup.exe").Length / 1MB, 2)
+          $notes = @"
+          ## MIDI Grabber v0.1.0 (Windows 10/11 64-bit)
+
+          Free standalone Windows desktop app that turns audio recordings (WAV, MP3, FLAC, OGG, M4A) into multi-track General MIDI locally on your PC using **Dettato 2.0.1**—with built-in SoundFont preview and per-track export. No cloud account or separate Python/.NET installation required.
+
+          ### Download & Verification
+          - **Windows Installer:** `MIDI-Grabber-0.1.0-Setup.exe` ($sizeMb MB)
+          - **SHA-256:** `$sha`
+          - **Windows SmartScreen note:** Because this is free unsigned indie software, Windows SmartScreen may show *"Windows protected your PC"* on first run. Click **More info** -> **Run anyway**.
+
+          ### Features
+          - **Vintage studio console mixer:** Graphite console UI with seekable waveform, color-coded MIDI note previews, and 16-segment LED meters.
+          - **Synced Original / MIDI playback:** Switch between the original audio and the synthesized MIDI band on one shared clock with the bundled **GeneralUser GS v2.0.3** SoundFont (or load any custom `.sf2` SoundFont via Browse).
+          - **Per-track controls:** Plain-English instrument dropdowns, independent Mute, Solo, volume, WASAPI output device picker, and expandable Channel 10 drum lanes (Kick, Snare, Hats, Other).
+          - **Flexible MIDI export:** Independent export checkboxes, single-track or batch Type 1 MIDI export (combined or separate files with shared timing), and opt-in export of preview instrument changes.
+          - **Optional NVIDIA GPU acceleration:** Works out of the box on any CPU, with an **Enable GPU** button in the top bar for NVIDIA RTX/GTX GPUs (~2.8 GB CUDA PyTorch download into `%LOCALAPPDATA%\MidiGrabber\gpu-runtime`) while keeping CPU as an automatic fallback.
+
+          ### Install Instructions
+          1. Download and run `MIDI-Grabber-0.1.0-Setup.exe` (click **More info** -> **Run anyway** if Windows SmartScreen prompts).
+          2. Launch **MIDI Grabber** from your Start Menu or Desktop shortcut.
+          3. *(Optional)* If you have an NVIDIA GPU, click **Enable GPU** in the top bar for much faster transcription.
+          4. Drop in any audio file to transcribe, audition tracks, and export MIDI into your DAW.
+          "@
+          $notes | Out-File -FilePath "Installer\Output\release-notes.md" -Encoding utf8
+          gh release create "$env:TAG" `
+            "Installer\Output\MIDI-Grabber-0.1.0-Setup.exe" `
+            "Installer\Output\SHA256SUMS.txt" `
+            --target "$(git rev-parse HEAD)" `
+            --title "MIDI Grabber v0.1.0" `
+            --notes-file "Installer\Output\release-notes.md"

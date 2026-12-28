@@ -1,0 +1,16 @@
+MIDI Grabber v0.1.0
+Copyright (c) 2026 John Jones
+
+MIDI Grabber is provided as freeware for personal and studio use.
+
+This distribution bundles open-source and freely redistributable third-party
+components. Their respective license texts are included in the
+ThirdPartyLicenses folder:
+
+- Dettato 2.0.1 (code and model weights) — Apache License 2.0 (KobiMusic)
+- GeneralUser GS v2.0.3 SoundFont — GeneralUser GS License v2.0 (S. Christian Collins)
+- PyTorch (CPU) — BSD 3-Clause License (Meta Platforms, Inc. and contributors)
+- Python 3.12 Embeddable Runtime — Python Software Foundation License 2.0
+- MeltySynth 2.4.1 — MIT License (Nobuaki Tanaka)
+- NAudio 2.2.1 — MIT License (Mark Heath)
+- .NET 8 Runtime & Windows App SDK — MIT License (Microsoft Corporation)

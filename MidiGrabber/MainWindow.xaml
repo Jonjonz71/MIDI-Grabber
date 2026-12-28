@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="MidiGrabber.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MidiGrabber.Controls"
+    Title="MIDI Grabber">
+
+    <Grid
+        x:Name="RootGrid"
+        Background="{StaticResource ConsoleBgBrush}"
+        AllowDrop="True"
+        DragOver="RootGrid_DragOver"
+        Drop="RootGrid_Drop">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ROW 0: TOP TITLE BAR (Matches approved vintage console header) -->
+        <Border
+            Grid.Row="0"
+            Background="{StaticResource ConsoleBgBrush}"
+            BorderBrush="{StaticResource ConsoleBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <!-- 4-bar amber studio equalizer emblem -->
+                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center" Height="22">
+                        <Border Width="4" Height="8" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource AmberAccentBrush}" />
+                        <Border Width="4" Height="16" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource AmberAccentBrush}" />
+                        <Border Width="4" Height="22" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource AmberAccentBrush}" />
+                        <Border Width="4" Height="13" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource AmberAccentBrush}" />
+                    </StackPanel>
+
+                    <TextBlock
+                        Text="MIDI Grabber"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        FontSize="22"
+                        FontWeight="SemiBold"
+                        VerticalAlignment="Center" />
+
+                    <Border
+                        Background="#242830"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="10,3"
+                        VerticalAlignment="Center"
+                        Margin="6,0,0,0">
+                        <TextBlock
+                            Text="Estimated MIDI parts"
+                            Foreground="{StaticResource MutedTextBrush}"
+                            FontSize="11.5"
+                            FontWeight="Medium" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button
+                        x:Name="BrowseAudioButton"
+                        Click="BrowseAudioButton_Click"
+                        Background="#25282E"
+                        BorderBrush="{StaticResource ConsoleButtonBorderBrush}"
+                        BorderThickness="1"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        CornerRadius="6"
+                        Padding="14,7"
+                        ToolTipService.ToolTip="Open an audio file (WAV, MP3, FLAC, OGG, M4A)">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE8E5;" FontSize="13" Foreground="{StaticResource IvoryTextBrush}" />
+                            <TextBlock Text="Browse audio" FontSize="13" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="ExportSelectedTopButton"
+                        Click="ExportSelectedCombined_Click"
+                        IsEnabled="False"
+                        Background="#23201B"
+                        BorderBrush="{StaticResource AmberAccentBrush}"
+                        BorderThickness="1.2"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        CornerRadius="6"
+                        Padding="15,7"
+                        ToolTipService.ToolTip="Export all checked tracks as one combined SMF Type 1 MIDI file">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE898;" FontSize="13" Foreground="{StaticResource AmberAccentBrush}" />
+                            <TextBlock Text="Export selected" FontSize="13" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ROW 1: PINNED TRANSPORT + WAVEFORM + ORIGINAL/MIDI SWITCH -->
+        <Border
+            Grid.Row="1"
+            Background="{StaticResource ConsoleSurfaceBrush}"
+            BorderBrush="{StaticResource ConsoleBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,10">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Play/Pause + Stop -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button
+                        x:Name="PlayPauseButton"
+                        Click="PlayPauseButton_Click"
+                        IsEnabled="False"
+                        Width="52"
+                        Height="38"
+                        Background="#272A30"
+                        BorderBrush="{StaticResource ConsoleButtonBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        ToolTipService.ToolTip="Play / Pause (Space)">
+                        <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE768;" FontSize="16" Foreground="{StaticResource AmberAccentBrush}" />
+                    </Button>
+
+                    <Button
+                        x:Name="StopButton"
+                        Click="StopButton_Click"
+                        IsEnabled="False"
+                        Width="36"
+                        Height="38"
+                        Background="#24272D"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        ToolTipService.ToolTip="Stop and return to start">
+                        <FontIcon Glyph="&#xE71A;" FontSize="12" Foreground="{StaticResource IvoryTextBrush}" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Time Readout -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4" MinWidth="88">
+                    <TextBlock
+                        x:Name="CurrentTimeText"
+                        Text="0:00"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        FontSize="16"
+                        FontWeight="SemiBold" />
+                    <TextBlock
+                        Text="/"
+                        Foreground="{StaticResource MutedTextBrush}"
+                        FontSize="15" />
+                    <TextBlock
+                        x:Name="TotalTimeText"
+                        Text="0:00"
+                        Foreground="{StaticResource MutedTextBrush}"
+                        FontSize="15" />
+                </StackPanel>
+
+                <!-- Seekable Waveform -->
+                <controls:WaveformControl
+                    x:Name="WaveformView"
+                    Grid.Column="2"
+                    VerticalAlignment="Center" />
+
+                <!-- Original / MIDI Pill Switch -->
+                <Border
+                    Grid.Column="3"
+                    Background="#15171B"
+                    BorderBrush="{StaticResource ConsoleButtonBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="3"
+                    VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button
+                            x:Name="OriginalModeButton"
+                            Click="OriginalModeButton_Click"
+                            Content="Original"
+                            MinWidth="74"
+                            Height="32"
+                            CornerRadius="7"
+                            BorderThickness="0"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Background="Transparent"
+                            Foreground="{StaticResource IvoryTextBrush}"
+                            ToolTipService.ToolTip="Listen to the original audio file (synced)" />
+                        <Button
+                            x:Name="MidiModeButton"
+                            Click="MidiModeButton_Click"
+                            Content="MIDI"
+                            MinWidth="70"
+                            Height="32"
+                            CornerRadius="7"
+                            BorderThickness="0"
+                            FontSize="13"
+                            FontWeight="Bold"
+                            Background="{StaticResource AmberAccentBrush}"
+                            Foreground="#1A1C20"
+                            ToolTipService.ToolTip="Listen to synthesized Estimated MIDI parts (synced)" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ROW 2: COMPACT STUDIO BAR (BPM, First-Beat Offset, SoundFont, Stage Progress / Cancel / Retry) -->
+        <Border
+            Grid.Row="2"
+            Background="#181A1E"
+            BorderBrush="{StaticResource ConsoleBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,7">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- BPM + First-Beat Offset -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="BPM" Foreground="{StaticResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                    <TextBox
+                        x:Name="BpmTextBox"
+                        Text="120.0"
+                        Width="68"
+                        FontSize="12"
+                        Padding="6,3"
+                        Background="#15171A"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        LostFocus="BpmTextBox_LostFocus"
+                        ToolTipService.ToolTip="Export tempo in BPM (source note timing in seconds stays untouched)" />
+                    <TextBlock
+                        x:Name="AutoBpmLabel"
+                        Text="(auto: —)"
+                        Foreground="{StaticResource MutedTextBrush}"
+                        FontSize="11.5"
+                        VerticalAlignment="Center" />
+
+                    <Border Width="1" Height="16" Background="{StaticResource ConsoleBorderBrush}" Margin="4,0" />
+
+                    <TextBlock Text="1st beat (s)" Foreground="{StaticResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                    <TextBox
+                        x:Name="FirstBeatOffsetBox"
+                        Text="0.00"
+                        Width="62"
+                        FontSize="12"
+                        Padding="6,3"
+                        Background="#15171A"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        ToolTipService.ToolTip="Optional first-beat offset in seconds; preserves pickups and leading silence" />
+                </StackPanel>
+
+                <!-- SoundFont Picker -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Width="1" Height="16" Background="{StaticResource ConsoleBorderBrush}" />
+                    <TextBlock Text="SoundFont:" Foreground="{StaticResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock
+                        x:Name="SoundFontStatusText"
+                        Text="Loading SoundFont..."
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        FontSize="12"
+                        MaxWidth="160"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
+                    <Button
+                        x:Name="BrowseSf2Button"
+                        Click="BrowseSf2Button_Click"
+                        Content="Load .sf2"
+                        FontSize="11.5"
+                        Padding="9,3"
+                        Background="#24272D"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        CornerRadius="4" />
+                </StackPanel>
+
+                <!-- Audio Output Device Picker (WASAPI Shared) -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <Border Width="1" Height="16" Background="{StaticResource ConsoleBorderBrush}" />
+                    <TextBlock Text="Output:" Foreground="{StaticResource MutedTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                    <ComboBox
+                        x:Name="OutputDeviceComboBox"
+                        Width="170"
+                        FontSize="11.5"
+                        Padding="8,3"
+                        Background="#15171A"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        SelectionChanged="OutputDeviceComboBox_SelectionChanged"
+                        ToolTipService.ToolTip="Select WASAPI Shared audio output device" />
+                </StackPanel>
+
+                <!-- Engine Badge + Optional NVIDIA GPU Add-On -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <Border Width="1" Height="16" Background="{StaticResource ConsoleBorderBrush}" />
+                    <Border
+                        x:Name="EngineBadgeBorder"
+                        Background="#22262E"
+                        BorderBrush="{StaticResource ConsoleBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Padding="9,2"
+                        VerticalAlignment="Center"
+                        ToolTipService.ToolTip="Active local transcription engine">
+                        <TextBlock
+                            x:Name="EngineBadgeText"
+                            Text="CPU"
+                            Foreground="{StaticResource MutedTextBrush}"
+                            FontSize="11.5"
+                            FontWeight="SemiBold" />
+                    </Border>
+                    <Button
+                        x:Name="EnableGpuButton"
+                        Click="EnableGpuButton_Click"
+                        Content="Enable GPU"
+                        Visibility="Collapsed"
+                        FontSize="11.5"
+                        FontWeight="SemiBold"
+                        Padding="9,3"
+                        Background="#26211A"
+                        BorderBrush="{StaticResource AmberAccentBrush}"
+                        BorderThickness="1"
+                        Foreground="{StaticResource AmberAccentBrush}"
+                        CornerRadius="5"
+                        ToolTipService.ToolTip="Download optional NVIDIA CUDA acceleration (~2.8 GB)" />
+                </StackPanel>
+
+                <!-- Progress & Status -->
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock
+                        x:Name="StatusTextBlock"
+                        Text="Ready — drop an audio file or click Browse audio"
+                        Foreground="{StaticResource MutedTextBrush}"
+                        FontSize="12"
+                        TextTrimming="CharacterEllipsis"
+                        MaxWidth="320"
+                        VerticalAlignment="Center" />
+                    <ProgressBar
+                        x:Name="StageProgressBar"
+                        Width="130"
+                        Height="6"
+                        Minimum="0"
+                        Maximum="100"
+                        Foreground="{StaticResource AmberAccentBrush}"
+                        Background="#2A2E35"
+                        Visibility="Collapsed"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Cancel / Retry -->
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button
+                        x:Name="CancelJobButton"
+                        Click="CancelJobButton_Click"
+                        Content="Cancel"
+                        Visibility="Collapsed"
+                        FontSize="12"
+                        Padding="10,4"
+                        Background="#3B2323"
+                        BorderBrush="#C85A5A"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        CornerRadius="5" />
+                    <Button
+                        x:Name="RetryJobButton"
+                        Click="RetryJobButton_Click"
+                        Content="Retry"
+                        Visibility="Collapsed"
+                        FontSize="12"
+                        Padding="10,4"
+                        Background="#33281A"
+                        BorderBrush="{StaticResource AmberAccentBrush}"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        CornerRadius="5" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ROW 3: MAIN SCROLLING TRACK LIST OR EMPTY DROP ZONE -->
+        <Grid Grid.Row="3">
+            <!-- Empty Drop Zone -->
+            <Border
+                x:Name="EmptyDropZone"
+                Margin="28"
+                Background="#1E2025"
+                BorderBrush="#3A3F47"
+                BorderThickness="1.5"
+                CornerRadius="12"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Padding="48,36">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE8D6;" FontSize="38" Foreground="{StaticResource AmberAccentBrush}" HorizontalAlignment="Center" />
+                    <TextBlock
+                        Text="Drop an audio file here to extract Estimated MIDI parts"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        HorizontalAlignment="Center" />
+                    <TextBlock
+                        Text="Supports WAV, MP3, FLAC, OGG, and M4A • Powered locally by Dettato 2.0.1"
+                        Foreground="{StaticResource MutedTextBrush}"
+                        FontSize="13"
+                        HorizontalAlignment="Center" />
+                    <Button
+                        Click="BrowseAudioButton_Click"
+                        Content="Browse for audio file..."
+                        HorizontalAlignment="Center"
+                        Margin="0,8,0,0"
+                        Padding="18,9"
+                        Background="#28231C"
+                        BorderBrush="{StaticResource AmberAccentBrush}"
+                        BorderThickness="1.2"
+                        Foreground="{StaticResource IvoryTextBrush}"
+                        CornerRadius="6"
+                        FontSize="13.5"
+                        FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+
+            <!-- Scrolling Track Console (unlimited rows) -->
+            <ScrollViewer
+                x:Name="TracksScrollViewer"
+                Visibility="Collapsed"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="TracksStackPanel" Padding="0,2,0,8" />
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ROW 4: PINNED FOOTER BAR (Selection count, opt-in preview instrument export, Export separate files) -->
+        <Border
+            Grid.Row="4"
+            Background="{StaticResource ConsoleBgBrush}"
+            BorderBrush="{StaticResource ConsoleBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="20,11">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock
+                    x:Name="SelectionCountText"
+                    Grid.Column="0"
+                    Text="0 tracks selected"
+                    Foreground="{StaticResource IvoryTextBrush}"
+                    FontSize="14"
+                    VerticalAlignment="Center" />
+
+                <CheckBox
+                    x:Name="WritePreviewChoicesCheckBox"
+                    Grid.Column="1"
+                    IsChecked="False"
+                    Margin="24,0,12,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Foreground="{StaticResource MutedTextBrush}"
+                    FontSize="12.5"
+                    Content="Write preview instrument choices to exported MIDI"
+                    ToolTipService.ToolTip="Off by default: exports Dettato's detected GM instruments. Turn on to write your preview dropdown choices into exported MIDI files." />
+
+                <Button
+                    x:Name="ExportSeparateButton"
+                    Grid.Column="2"
+                    Click="ExportSeparate_Click"
+                    IsEnabled="False"
+                    Background="#23201B"
+                    BorderBrush="{StaticResource AmberAccentBrush}"
+                    BorderThickness="1.2"
+                    Foreground="{StaticResource IvoryTextBrush}"
+                    CornerRadius="6"
+                    Padding="15,7"
+                    ToolTipService.ToolTip="Export each checked track as its own aligned .mid file">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xE898;" FontSize="13" Foreground="{StaticResource AmberAccentBrush}" />
+                        <TextBlock Text="Export separate files" FontSize="13" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
