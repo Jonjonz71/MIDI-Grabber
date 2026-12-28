@@ -155,7 +155,10 @@ jobs:
 
           Free standalone Windows desktop app that turns audio recordings (WAV, MP3, FLAC, OGG, M4A) into multi-track General MIDI locally on your PC using **Dettato 2.0.1**—with built-in SoundFont preview and per-track export. No cloud account or separate Python/.NET installation required.
 
-          ### Download & Verification
+          ### Demo Video
+- Watch on YouTube: https://www.youtube.com/watch?v=m2ILvje-bLo
+
+### Download & Verification
           - **Windows Installer:** `MIDI-Grabber-0.1.0-Setup.exe` ($sizeMb MB)
           - **SHA-256:** `$sha`
           - **Windows SmartScreen note:** Because this is free unsigned indie software, Windows SmartScreen may show *"Windows protected your PC"* on first run. Click **More info** -> **Run anyway**.

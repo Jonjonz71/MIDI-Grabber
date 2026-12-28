@@ -462,8 +462,15 @@ public class MidiGrabberTests
     [Fact]
     public void BundledSoundFont_GeneralUserGs_LoadsInMeltySynthAndRendersNonSilentAudio()
     {
-        const string sf2Path = @"C:\Users\jonjo\Dev\MidiGrabber\MidiGrabber\Assets\SoundFonts\GeneralUser-GS.sf2";
-        Assert.True(File.Exists(sf2Path), $"Bundled SoundFont missing at {sf2Path}");
+        string? sf2Path = null;
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, "MidiGrabber", "Assets", "SoundFonts", "GeneralUser-GS.sf2");
+            if (File.Exists(candidate)) { sf2Path = candidate; break; }
+            dir = dir.Parent;
+        }
+        Assert.True(sf2Path != null && File.Exists(sf2Path), $"Bundled SoundFont missing (searched upward from {AppContext.BaseDirectory})");
 
         var track = MakeTrack("trk_gu", "Acoustic Grand Piano", 0, false, [
             new NoteEvent(0.0, 1.0, 60, 110),
