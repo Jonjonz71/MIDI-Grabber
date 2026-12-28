@@ -4,10 +4,16 @@
 
 MIDI Grabber runs locally on Windows 10/11 (64-bit) using **Dettato 2.0.1**—no cloud account, no subscription, and no separate Python or .NET installation required.
 
+## Demo Video
+
+[![Watch MIDI Grabber Demo on YouTube](https://i.ytimg.com/vi/m2ILvje-bLo/maxresdefault.jpg)](https://www.youtube.com/watch?v=m2ILvje-bLo)
+
+[Watch the MIDI Grabber demo on YouTube](https://www.youtube.com/watch?v=m2ILvje-bLo)
+
 ## Download
 
-- **Windows Installer (64-bit, 332 MB):** [MIDI-Grabber-0.1.0-Setup.exe](https://github.com/Jonjonz71/MIDI-Grabber/releases/download/v0.1.0/MIDI-Grabber-0.1.0-Setup.exe)
-- **SHA-256:** `83E4B1B22C47DB3F9CFDF2F84199425EC76D00C66F849CD2C070954C96476F2C`
+- **Windows Installer (64-bit, ~332 MB):** [MIDI-Grabber-0.1.0-Setup.exe](https://github.com/Jonjonz71/MIDI-Grabber/releases/download/v0.1.0/MIDI-Grabber-0.1.0-Setup.exe)
+- **Checksums:** See `SHA256SUMS.txt` on the [v0.1.0 Release page](https://github.com/Jonjonz71/MIDI-Grabber/releases/tag/v0.1.0)
 
 ## Features
 
